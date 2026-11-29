@@ -1,11 +1,15 @@
 package com.gridlock.model;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.Test;
 
@@ -67,6 +71,192 @@ public class GameStateTest {
         assertEquals(2, state.getRound());
         assertEquals(9, state.getQuota(), 0.0001);
         assertEquals(4, state.getRoundProduction(), 0.0001);
+    }
+
+    @Test
+    public void mulliganRejectsUnknownAndDuplicateCardsAndDifficultyLocksAfterStart() {
+        GameState state = new GameState(new Random(13));
+        UUID unknownCard = UUID.randomUUID();
+
+        assertFalse(state.finishMulligan(Arrays.asList(unknownCard)));
+        assertEquals(GamePhase.MULLIGAN, state.getPhase());
+        assertTrue(state.getStatus().contains("no longer in your hand"));
+
+        UUID handCard = state.getHand().get(0).getId();
+        assertFalse(state.finishMulligan(Arrays.asList(handCard, handCard)));
+        assertTrue(state.getStatus().contains("no longer in your hand"));
+
+        state.setDifficulty(Difficulty.HARD);
+        assertEquals(Difficulty.HARD, state.getDifficulty());
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+        state.setDifficulty(Difficulty.EASY);
+        assertEquals(Difficulty.HARD, state.getDifficulty());
+        assertTrue(state.getStatus().contains("only be changed"));
+    }
+
+    @Test
+    public void playActionsValidatePhaseCardTypeAndBoardOccupancy() {
+        GameState state = stateWithHand(
+                CardType.PRODUCTION, CardType.ENHANCER, CardType.AUGMENT, CardType.OVERCLOCK);
+        Card production = cardInHand(state, CardType.PRODUCTION);
+        Card augment = cardInHand(state, CardType.AUGMENT);
+        Card overclock = cardInHand(state, CardType.OVERCLOCK);
+
+        assertFalse(state.placeCard(production.getId(), 0, 0));
+        assertTrue(state.getStatus().contains("Finish the mulligan"));
+        state.endTurn();
+        assertEquals(GamePhase.MULLIGAN, state.getPhase());
+        assertFalse(state.augmentCard(augment.getId(), 0, 0));
+        assertFalse(state.playOverclock(overclock.getId()));
+
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+        assertFalse(state.playOverclock(production.getId()));
+        assertFalse(state.augmentCard(production.getId(), 0, 0));
+    }
+
+    @Test
+    public void buildingPlacementRejectsInvalidCardsAndOccupiedSlots() {
+        GameState state = stateWithHand(
+                CardType.PRODUCTION, CardType.ENHANCER, CardType.AUGMENT, CardType.OVERCLOCK);
+        Card production = cardInHand(state, CardType.PRODUCTION);
+        Card enhancer = cardInHand(state, CardType.ENHANCER);
+        Card augment = cardInHand(state, CardType.AUGMENT);
+
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+        assertFalse(state.placeCard(UUID.randomUUID(), 0, 0));
+        assertFalse(state.placeCard(augment.getId(), 0, 0));
+        assertTrue(state.placeCard(production.getId(), 0, 0));
+        assertFalse(state.placeCard(enhancer.getId(), 0, 0));
+        assertTrue(state.getStatus().contains("occupied"));
+        assertEquals(production, state.getBoard().getSlot(0, 0).getCard());
+    }
+
+    @Test
+    public void augmentAndOverclockApplyTheirEffects() {
+        GameState augmentState = stateWithHand(CardType.AUGMENT);
+        Card augment = cardInHand(augmentState, CardType.AUGMENT);
+        Card building = new Card(CardType.PRODUCTION);
+        augmentState.getBoard().placeCard(building, 0, 0);
+        assertTrue(augmentState.finishMulligan(new ArrayList<UUID>()));
+        assertFalse(augmentState.augmentCard(augment.getId(), 1, 1));
+        assertTrue(augmentState.augmentCard(augment.getId(), 0, 0));
+        assertEquals(2, building.getLevel());
+        assertFalse(augmentState.getHand().contains(augment));
+
+        GameState overclockState = stateWithHand(CardType.OVERCLOCK, CardType.PRODUCTION);
+        Card overclock = cardInHand(overclockState, CardType.OVERCLOCK);
+        Card production = new Card(CardType.PRODUCTION);
+        overclockState.getBoard().placeCard(production, 0, 0);
+        assertTrue(overclockState.finishMulligan(new ArrayList<UUID>()));
+        assertFalse(overclockState.playOverclock(cardInHand(overclockState, CardType.PRODUCTION).getId()));
+        assertTrue(overclockState.playOverclock(overclock.getId()));
+        assertEquals(1.0, overclockState.getRoundProduction(), 0.0001);
+        assertFalse(overclockState.getHand().contains(overclock));
+    }
+
+    @Test
+    public void shopPurchasesUpdateDeckAndSpendProduction() {
+        GameState state = shopReadyState(40);
+        assertEquals(GamePhase.SHOP, state.getPhase());
+        assertEquals(34.0, state.getShopProduction(), 0.0001);
+
+        Card building = buildingCardOwnedBy(state);
+        UUID buildingId = building.getId();
+        assertTrue(state.upgradeCard(buildingId));
+        assertEquals(2, building.getLevel());
+        assertEquals(26.0, state.getShopProduction(), 0.0001);
+
+        int cardCount = state.getAllCards().size();
+        assertTrue(state.addProductionCard());
+        assertEquals(cardCount + 1, state.getAllCards().size());
+        assertEquals(14.0, state.getShopProduction(), 0.0001);
+
+        UUID removeId = state.getAllCards().get(0).getId();
+        assertTrue(state.removeCard(removeId));
+        assertEquals(cardCount, state.getAllCards().size());
+        assertEquals(8.0, state.getShopProduction(), 0.0001);
+    }
+
+    @Test
+    public void shopRejectsUnavailablePurchasesAndCanAdvanceRound() {
+        GameState state = new GameState(new Random(17));
+        assertFalse(state.upgradeCard(UUID.randomUUID()));
+        assertFalse(state.addProductionCard());
+        assertFalse(state.removeCard(UUID.randomUUID()));
+        assertFalse(state.finishShop());
+
+        state = shopReadyState(7);
+        assertFalse(state.upgradeCard(UUID.randomUUID()));
+        assertFalse(state.addProductionCard());
+        assertFalse(state.removeCard(UUID.randomUUID()));
+        assertFalse(state.removeCard(state.getAllCards().get(0).getId()));
+        assertTrue(state.getStatus().contains("Not enough"));
+    }
+
+    @Test
+    public void cardCollectionsAreSnapshotsAndCannotBeModified() {
+        GameState state = new GameState(new Random(21));
+        List<Card> hand = state.getHand();
+        List<Card> allCards = state.getAllCards();
+        assertEquals(4, hand.size());
+        assertEquals(10, allCards.size());
+
+        try {
+            hand.clear();
+            org.junit.Assert.fail("Hand snapshot should be unmodifiable");
+        } catch (UnsupportedOperationException expected) {
+            // Expected: callers cannot mutate hand snapshots.
+        }
+        try {
+            allCards.clear();
+            org.junit.Assert.fail("Card snapshot should be unmodifiable");
+        } catch (UnsupportedOperationException expected) {
+            // Expected: callers cannot mutate card snapshots.
+        }
+    }
+
+    private GameState stateWithHand(CardType... requiredTypes) {
+        for (int seed = 0; seed < 1000; seed++) {
+            GameState state = new GameState(new Random(seed));
+            Set<CardType> present = new HashSet<>();
+            for (Card card : state.getHand()) {
+                present.add(card.getType());
+            }
+            if (present.containsAll(Arrays.asList(requiredTypes))) {
+                return state;
+            }
+        }
+        throw new AssertionError("Could not find a deterministic hand with the requested card types");
+    }
+
+    private Card cardInHand(GameState state, CardType type) {
+        for (Card card : state.getHand()) {
+            if (card.getType() == type) {
+                return card;
+            }
+        }
+        throw new AssertionError("No " + type + " card in hand");
+    }
+
+    private Card buildingCardOwnedBy(GameState state) {
+        for (Card card : state.getAllCards()) {
+            if (card.getType() == CardType.PRODUCTION || card.getType() == CardType.ENHANCER) {
+                return card;
+            }
+        }
+        throw new AssertionError("No building card in deck");
+    }
+
+    private GameState shopReadyState(int productionLevel) {
+        GameState state = new GameState(new Random(23));
+        Card production = new Card(CardType.PRODUCTION);
+        for (int level = 1; level < productionLevel; level++) {
+            production.upgrade();
+        }
+        state.getBoard().placeCard(production, 0, 0);
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+        state.endTurn();
+        return state;
     }
 
     private int countCards(GameState state, CardType type) {
