@@ -6,15 +6,27 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
+/**
+ * Owns the complete state and rules of a Gridlock game.
+ */
 public final class GameState {
+    /** Board height. */
     public static final int BOARD_ROWS = 3;
+    /** Board width. */
     public static final int BOARD_COLUMNS = 3;
+    /** Maximum cards held in hand. */
     public static final int HAND_SIZE = 4;
+    /** Maximum cards played per turn. */
     public static final int CARDS_PER_TURN = 2;
+    /** Number of turns in the initial round. */
     public static final int INITIAL_TURNS = 3;
+    /** Production required in the initial round. */
     public static final double INITIAL_QUOTA = 6;
+    /** Shop cost to upgrade a building. */
     public static final double UPGRADE_COST = 8;
+    /** Shop cost to add a production card. */
     public static final double ADD_CARD_COST = 12;
+    /** Shop cost to remove a card. */
     public static final double REMOVE_CARD_COST = 6;
 
     private final Random random;
@@ -34,10 +46,16 @@ public final class GameState {
     private double shopProduction;
     private String status = "Choose any cards to mulligan, then start the round.";
 
+    /** Creates a game with a non-deterministic random deck shuffle. */
     public GameState() {
         this(new Random());
     }
 
+    /**
+     * Creates a game using the supplied random source.
+     *
+     * @param random random source used to shuffle decks
+     */
     public GameState(Random random) {
         this.random = random;
         createStartingDeck();
@@ -45,54 +63,67 @@ public final class GameState {
         drawToHandSize();
     }
 
+    /** @return current game phase */
     public GamePhase getPhase() {
         return phase;
     }
 
+    /** @return selected difficulty */
     public Difficulty getDifficulty() {
         return difficulty;
     }
 
+    /** @return current round number */
     public int getRound() {
         return round;
     }
 
+    /** @return current turn number */
     public int getTurn() {
         return turn;
     }
 
+    /** @return number of turns in the current round */
     public int getTurnsThisRound() {
         return turnsThisRound;
     }
 
+    /** @return cards played during the current turn */
     public int getCardsPlayedThisTurn() {
         return cardsPlayedThisTurn;
     }
 
+    /** @return production quota for the current round */
     public double getQuota() {
         return quota;
     }
 
+    /** @return cumulative production for the current round */
     public double getRoundProduction() {
         return roundProduction;
     }
 
+    /** @return unspent production available in the shop */
     public double getShopProduction() {
         return shopProduction;
     }
 
+    /** @return user-facing status message */
     public String getStatus() {
         return status;
     }
 
+    /** @return the game board */
     public BoardGrid getBoard() {
         return board;
     }
 
+    /** @return an unmodifiable snapshot of cards in hand */
     public List<Card> getHand() {
         return Collections.unmodifiableList(new ArrayList<>(hand));
     }
 
+    /** @return an unmodifiable snapshot of every card owned or available in the deck */
     public List<Card> getAllCards() {
         List<Card> cards = new ArrayList<>(drawPile);
         cards.addAll(discardPile);
@@ -105,6 +136,7 @@ public final class GameState {
         return Collections.unmodifiableList(cards);
     }
 
+    /** @return total factory production for a turn */
     public double getFactoryProduction() {
         double production = 0;
         for (BoardSlot slot : board.getSlots()) {
@@ -117,6 +149,11 @@ public final class GameState {
         return production;
     }
 
+    /**
+     * Changes difficulty before the first turn.
+     *
+     * @param difficulty new difficulty
+     */
     public void setDifficulty(Difficulty difficulty) {
         if (phase != GamePhase.MULLIGAN || round != 1 || turnsTaken != 0) {
             status = "Difficulty can only be changed before the first turn.";
@@ -126,6 +163,12 @@ public final class GameState {
         status = "Difficulty set to " + difficulty.getDisplayName() + ". Choose cards to mulligan.";
     }
 
+    /**
+     * Replaces selected cards and starts the round.
+     *
+     * @param cardIds identifiers of cards to mulligan
+     * @return {@code true} when the mulligan succeeds
+     */
     public boolean finishMulligan(List<UUID> cardIds) {
         if (phase != GamePhase.MULLIGAN) {
             status = "You can only mulligan at the start of a round.";
@@ -150,6 +193,14 @@ public final class GameState {
         return true;
     }
 
+    /**
+     * Places a building card on the board.
+     *
+     * @param cardId identifier of a card in hand
+     * @param row destination row
+     * @param column destination column
+     * @return {@code true} when the card is placed
+     */
     public boolean placeCard(UUID cardId, int row, int column) {
         if (!canPlayCard()) {
             return false;
@@ -170,6 +221,14 @@ public final class GameState {
         return true;
     }
 
+    /**
+     * Uses an augment on an occupied building.
+     *
+     * @param cardId identifier of the augment card
+     * @param row target building row
+     * @param column target building column
+     * @return {@code true} when the building is upgraded
+     */
     public boolean augmentCard(UUID cardId, int row, int column) {
         if (!canPlayCard()) {
             return false;
@@ -193,6 +252,12 @@ public final class GameState {
         return true;
     }
 
+    /**
+     * Uses an Overclock card to add factory production.
+     *
+     * @param cardId identifier of the Overclock card
+     * @return {@code true} when the card is played
+     */
     public boolean playOverclock(UUID cardId) {
         if (!canPlayCard()) {
             return false;
@@ -212,6 +277,7 @@ public final class GameState {
         return true;
     }
 
+    /** Ends the active turn, regardless of cards already played. */
     public void endTurn() {
         if (phase != GamePhase.PLAYING) {
             status = "There is no active turn to end.";
@@ -220,6 +286,12 @@ public final class GameState {
         finishTurn();
     }
 
+    /**
+     * Upgrades an owned building from shop production.
+     *
+     * @param cardId identifier of the building card
+     * @return {@code true} when the upgrade succeeds
+     */
     public boolean upgradeCard(UUID cardId) {
         if (!canShop()) {
             return false;
@@ -239,6 +311,11 @@ public final class GameState {
         return true;
     }
 
+    /**
+     * Adds a production card to the deck while in the shop.
+     *
+     * @return {@code true} when the card is added
+     */
     public boolean addProductionCard() {
         if (!canShop()) {
             return false;
@@ -253,6 +330,12 @@ public final class GameState {
         return true;
     }
 
+    /**
+     * Removes a card from the deck while in the shop.
+     *
+     * @param cardId identifier of the card to remove
+     * @return {@code true} when the card is removed
+     */
     public boolean removeCard(UUID cardId) {
         if (!canShop()) {
             return false;
@@ -272,6 +355,11 @@ public final class GameState {
         return true;
     }
 
+    /**
+     * Starts the next round after shop purchases.
+     *
+     * @return {@code true} when the next round begins
+     */
     public boolean finishShop() {
         if (!canShop()) {
             return false;

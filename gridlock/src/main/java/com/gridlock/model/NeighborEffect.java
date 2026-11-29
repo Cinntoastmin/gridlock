@@ -1,5 +1,8 @@
 package com.gridlock.model;
 
+/**
+ * Effect that boosts production from adjacent enhancement cards.
+ */
 public final class NeighborEffect implements CardEffectStrategy {
     @Override
     public double calculateProductionMultiplier(Card card, EffectContext context) {

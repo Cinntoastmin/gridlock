@@ -7,9 +7,17 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
+/**
+ * JavaFX entry point for the Gridlock application.
+ */
 public final class App extends Application {
     private GameController controller;
 
+    /**
+     * Starts the JavaFX application and opens the main window.
+     *
+     * @param stage the primary stage supplied by JavaFX
+     */
     @Override
     public void start(Stage stage) {
         GameState gameState = new GameState();
@@ -24,6 +32,9 @@ public final class App extends Application {
         controller.refresh();
     }
 
+    /**
+     * Stops the controller when the JavaFX application shuts down.
+     */
     @Override
     public void stop() {
         if (controller != null) {
@@ -31,6 +42,11 @@ public final class App extends Application {
         }
     }
 
+    /**
+     * Launches the application.
+     *
+     * @param args command-line arguments passed to JavaFX
+     */
     public static void main(String[] args) {
         launch(args);
     }

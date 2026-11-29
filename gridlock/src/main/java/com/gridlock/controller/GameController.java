@@ -9,12 +9,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Coordinates user actions between the game state and JavaFX view.
+ */
 public final class GameController {
     private final GameState gameState;
     private final MainView mainView;
     private final List<UUID> mulliganSelection = new ArrayList<>();
     private UUID selectedCardId;
 
+    /**
+     * Creates a controller and connects it to the supplied view.
+     *
+     * @param gameState the game state to update
+     * @param mainView the view that receives state updates
+     */
     public GameController(GameState gameState, MainView mainView) {
         this.gameState = gameState;
         this.mainView = mainView;
@@ -84,10 +93,16 @@ public final class GameController {
         });
     }
 
+    /**
+     * Refreshes the view from the current game state.
+     */
     public void refresh() {
         mainView.refresh(gameState, selectedCardId, mulliganSelection);
     }
 
+    /**
+     * Releases controller resources when the application stops.
+     */
     public void stop() {
     }
 
