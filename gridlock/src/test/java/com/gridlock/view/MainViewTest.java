@@ -18,6 +18,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.layout.GridPane;
 import org.junit.Test;
 
@@ -76,7 +77,10 @@ public class MainViewTest {
                 gameOverState.endTurn();
                 gameOverState.endTurn();
                 assertEquals(GamePhase.GAME_OVER, gameOverState.getPhase());
-                view.refresh(gameOverState, null, new ArrayList<>());
+                new GameController(gameOverState, view).refresh();
+                button(view, "Play again").fire();
+                assertEquals(GamePhase.MULLIGAN, gameOverState.getPhase());
+                assertTrue(containsChoiceBox(view));
             } catch (Throwable exception) {
                 failure.set(exception);
             } finally {
@@ -131,6 +135,18 @@ public class MainViewTest {
             }
         }
         return null;
+    }
+
+    private boolean containsChoiceBox(Parent root) {
+        for (Node node : root.getChildrenUnmodifiable()) {
+            if (node instanceof ChoiceBox) {
+                return true;
+            }
+            if (node instanceof Parent && containsChoiceBox((Parent) node)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private int countButtons(Parent root, String text) {
