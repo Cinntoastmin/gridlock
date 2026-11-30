@@ -14,6 +14,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -47,6 +48,8 @@ public final class MainView extends BorderPane {
         void addCard();
         /** Removes the selected owned card. */
         void removeCard(UUID cardId);
+        /** Purchases a one-row-and-column board expansion. */
+        void expandBoard();
         /** Finishes the shop and starts the next round. */
         void finishShop();
     }
@@ -115,7 +118,9 @@ public final class MainView extends BorderPane {
         boardView.setHgap(8);
         boardView.setVgap(8);
         boardView.setAlignment(Pos.CENTER);
-        setCenter(boardView);
+        ScrollPane boardScroll = new ScrollPane(boardView);
+        boardScroll.setPannable(true);
+        setCenter(boardScroll);
 
         statusLabel.setWrapText(true);
         statusLabel.setMinHeight(44);
@@ -127,8 +132,8 @@ public final class MainView extends BorderPane {
 
     private void refreshBoard(GameState state, UUID selectedCardId) {
         boardView.getChildren().clear();
-        for (int row = 0; row < GameState.BOARD_ROWS; row++) {
-            for (int column = 0; column < GameState.BOARD_COLUMNS; column++) {
+        for (int row = 0; row < state.getBoard().getRows(); row++) {
+            for (int column = 0; column < state.getBoard().getColumns(); column++) {
                 BoardSlot slot = state.getBoard().getSlot(row, column);
                 Button tile = new Button();
                 tile.setPrefSize(172, 132);
@@ -218,13 +223,16 @@ public final class MainView extends BorderPane {
             });
             Button add = secondaryButton("Add production building (12)");
             add.setOnAction(event -> actions.addCard());
+            Button expand = secondaryButton("Expand board (+1 row, +1 column; "
+                    + format(state.getQuota()) + ")");
+            expand.setOnAction(event -> actions.expandBoard());
             Button nextRound = primaryButton("Begin next round");
             nextRound.setOnAction(event -> actions.finishShop());
             controls.getChildren().addAll(
                     heading("UPGRADE PHASE"),
                     helpText("Unspent production: " + format(state.getShopProduction())
                             + ". Any remainder carries into the next round."),
-                    cards, upgrade, remove, add, nextRound);
+                    cards, upgrade, remove, add, expand, nextRound);
         } else {
             controls.getChildren().addAll(
                     heading("GAME OVER"),

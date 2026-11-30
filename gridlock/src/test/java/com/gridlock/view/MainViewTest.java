@@ -18,6 +18,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
 import org.junit.Test;
 
 public class MainViewTest {
@@ -50,7 +51,11 @@ public class MainViewTest {
                 shopState.finishMulligan(new ArrayList<>());
                 shopState.endTurn();
                 assertEquals(GamePhase.SHOP, shopState.getPhase());
-                view.refresh(shopState, null, new ArrayList<>());
+                new GameController(shopState, view).refresh();
+                buttonStartingWith(view, "Expand board").fire();
+                assertEquals(4, shopState.getBoard().getRows());
+                assertEquals(4, shopState.getBoard().getColumns());
+                assertEquals(16, countButtons(view, "EMPTY"));
 
                 GameState gameOverState = new GameState(new Random(43));
                 gameOverState.finishMulligan(new ArrayList<>());
@@ -105,7 +110,16 @@ public class MainViewTest {
                     return (Button) node;
                 }
             }
-            if (node instanceof Parent) {
+            if (node instanceof ScrollPane) {
+                Node content = ((ScrollPane) node).getContent();
+                if (content instanceof Parent) {
+                    Button match = findButton((Parent) content, text, startsWith);
+                    if (match != null) {
+                        return match;
+                    }
+                }
+            }
+            else if (node instanceof Parent) {
                 Button match = findButton((Parent) node, text, startsWith);
                 if (match != null) {
                     return match;
@@ -113,5 +127,24 @@ public class MainViewTest {
             }
         }
         return null;
+    }
+
+    private int countButtons(Parent root, String text) {
+        int count = 0;
+        for (Node node : root.getChildrenUnmodifiable()) {
+            if (node instanceof Button && text.equals(((Button) node).getText())) {
+                count++;
+            }
+            if (node instanceof ScrollPane) {
+                Node content = ((ScrollPane) node).getContent();
+                if (content instanceof Parent) {
+                    count += countButtons((Parent) content, text);
+                }
+            }
+            else if (node instanceof Parent) {
+                count += countButtons((Parent) node, text);
+            }
+        }
+        return count;
     }
 }
