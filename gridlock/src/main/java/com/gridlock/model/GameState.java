@@ -422,6 +422,38 @@ public final class GameState {
         return true;
     }
 
+    /**
+     * Starts a fresh game after the current game has ended.
+     *
+     * @return {@code true} when a new game starts
+     */
+    public boolean playAgain() {
+        if (phase != GamePhase.GAME_OVER) {
+            status = "You can only play again after the game ends.";
+            return false;
+        }
+
+        drawPile.clear();
+        discardPile.clear();
+        hand.clear();
+        board.reset(BOARD_ROWS, BOARD_COLUMNS);
+        round = 1;
+        turn = 1;
+        turnsTaken = 0;
+        turnsThisRound = INITIAL_TURNS;
+        cardsPlayedThisTurn = 0;
+        actionsPerTurn = CARDS_PER_TURN;
+        quota = INITIAL_QUOTA;
+        roundProduction = 0;
+        shopProduction = 0;
+        createStartingDeck();
+        Collections.shuffle(drawPile, random);
+        drawToHandSize();
+        phase = GamePhase.MULLIGAN;
+        status = "Choose any cards to mulligan, then start the round.";
+        return true;
+    }
+
     private void createStartingDeck() {
         addCards(CardType.PRODUCTION, 4);
         addCards(CardType.ENHANCER, 3);

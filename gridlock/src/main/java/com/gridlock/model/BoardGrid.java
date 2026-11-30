@@ -20,6 +20,17 @@ public final class BoardGrid {
      * @throws IllegalArgumentException if a dimension is not positive
      */
     public BoardGrid(int rows, int columns) {
+        reset(rows, columns);
+    }
+
+    /**
+     * Resets the board to the requested dimensions and clears all slots.
+     *
+     * @param rows number of board rows
+     * @param columns number of board columns
+     * @throws IllegalArgumentException if a dimension is not positive
+     */
+    public void reset(int rows, int columns) {
         if (rows < 1 || columns < 1) {
             throw new IllegalArgumentException("Board dimensions must be positive.");
         }

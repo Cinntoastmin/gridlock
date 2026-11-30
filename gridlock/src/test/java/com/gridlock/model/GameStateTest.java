@@ -51,6 +51,59 @@ public class GameStateTest {
     }
 
     @Test
+    public void playAgainStartsAFreshGameAndAllowsDifficultySelection() {
+        GameState state = gameOverState();
+        assertEquals(3, state.getActionsPerTurn());
+        assertEquals(4, state.getBoard().getRows());
+        Set<UUID> previousCardIds = new HashSet<>();
+        for (Card card : state.getAllCards()) {
+            previousCardIds.add(card.getId());
+        }
+
+        assertTrue(state.playAgain());
+
+        assertEquals(GamePhase.MULLIGAN, state.getPhase());
+        assertEquals(1, state.getRound());
+        assertEquals(1, state.getTurn());
+        assertEquals(GameState.INITIAL_TURNS, state.getTurnsThisRound());
+        assertEquals(GameState.INITIAL_QUOTA, state.getQuota(), 0.0001);
+        assertEquals(0.0, state.getRoundProduction(), 0.0001);
+        assertEquals(0.0, state.getShopProduction(), 0.0001);
+        assertEquals(0, state.getCardsPlayedThisTurn());
+        assertEquals(2, state.getActionsPerTurn());
+        assertEquals(3, state.getBoard().getRows());
+        assertEquals(3, state.getBoard().getColumns());
+        assertEquals(10, state.getAllCards().size());
+        assertEquals(4, state.getHand().size());
+        assertEquals(4, countCards(state, CardType.PRODUCTION));
+        assertEquals(3, countCards(state, CardType.ENHANCER));
+        assertEquals(2, countCards(state, CardType.AUGMENT));
+        assertEquals(1, countCards(state, CardType.OVERCLOCK));
+        for (Card card : state.getAllCards()) {
+            assertFalse(previousCardIds.contains(card.getId()));
+        }
+        for (int row = 0; row < state.getBoard().getRows(); row++) {
+            for (int column = 0; column < state.getBoard().getColumns(); column++) {
+                assertFalse(state.getBoard().getSlot(row, column).isOccupied());
+            }
+        }
+
+        state.setDifficulty(Difficulty.MEDIUM);
+        assertEquals(Difficulty.MEDIUM, state.getDifficulty());
+    }
+
+    @Test
+    public void playAgainIsUnavailableBeforeGameOver() {
+        GameState state = new GameState(new Random(7));
+
+        assertFalse(state.playAgain());
+        assertEquals(GamePhase.MULLIGAN, state.getPhase());
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+        assertFalse(state.playAgain());
+        assertEquals(GamePhase.PLAYING, state.getPhase());
+    }
+
+    @Test
     public void meetingQuotaOpensTheShopAndCarriesSurplusIntoTheNextRound() {
         GameState state = new GameState(new Random(5));
         assertTrue(state.finishMulligan(new ArrayList<UUID>()));
@@ -409,6 +462,27 @@ public class GameStateTest {
         state.getBoard().placeCard(production, 0, 0);
         assertTrue(state.finishMulligan(new ArrayList<UUID>()));
         state.endTurn();
+        return state;
+    }
+
+    private GameState gameOverState() {
+        GameState state = new GameState(new Random(5));
+        state.setDifficulty(Difficulty.HARD);
+        Card production = new Card(CardType.PRODUCTION);
+        for (int level = 1; level < 18; level++) {
+            production.upgrade();
+        }
+        assertTrue(state.getBoard().placeCard(production, 0, 0));
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+        state.endTurn();
+        assertEquals(GamePhase.SHOP, state.getPhase());
+        assertTrue(state.upgradeActionsPerTurn());
+        assertTrue(state.expandBoard());
+        assertTrue(state.finishShop());
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+        state.endTurn();
+        state.endTurn();
+        assertEquals(GamePhase.GAME_OVER, state.getPhase());
         return state;
     }
 

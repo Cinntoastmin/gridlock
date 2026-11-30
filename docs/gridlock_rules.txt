@@ -27,6 +27,9 @@ at the end of the turn the current production value of the factory is added to t
 then if the total round production exceeds the quota the round ends. 
 
 if after the final turn the total round production does not meet or exceed the quota the game ends
+after game over, the player may choose Play again to start a fresh game with the
+starting deck, board, quota, and action limit. The difficulty selector is available
+before the first turn so the player can choose a difficulty again.
 
 after each time the player meets quota a new quota is set at the current quota times a difficulty modifier
     1.5 for easy

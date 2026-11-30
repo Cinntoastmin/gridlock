@@ -66,6 +66,15 @@ public final class GameController {
             }
 
             @Override
+            public void playAgain() {
+                if (gameState.playAgain()) {
+                    mulliganSelection.clear();
+                    selectedCardId = null;
+                }
+                refresh();
+            }
+
+            @Override
             public void upgradeCard(UUID cardId) {
                 gameState.upgradeCard(cardId);
                 refresh();
