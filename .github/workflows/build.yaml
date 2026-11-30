@@ -16,8 +16,13 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Install virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes xvfb
+
       - name: Test and generate reports
-        run: mvn -B -ntp -f gridlock/pom.xml clean verify site
+        run: xvfb-run -a mvn -B -ntp -f gridlock/pom.xml clean verify site
 
       - name: Upload reports        
         uses: actions/upload-artifact@v4
