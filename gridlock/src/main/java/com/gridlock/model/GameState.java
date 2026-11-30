@@ -16,7 +16,7 @@ public final class GameState {
     public static final int BOARD_COLUMNS = 3;
     /** Maximum cards held in hand. */
     public static final int HAND_SIZE = 4;
-    /** Maximum cards played per turn. */
+    /** Initial number of actions available per turn. */
     public static final int CARDS_PER_TURN = 2;
     /** Number of turns in the initial round. */
     public static final int INITIAL_TURNS = 3;
@@ -41,6 +41,7 @@ public final class GameState {
     private int turnsTaken;
     private int turnsThisRound = INITIAL_TURNS;
     private int cardsPlayedThisTurn;
+    private int actionsPerTurn = CARDS_PER_TURN;
     private double quota = INITIAL_QUOTA;
     private double roundProduction;
     private double shopProduction;
@@ -91,6 +92,11 @@ public final class GameState {
     /** @return cards played during the current turn */
     public int getCardsPlayedThisTurn() {
         return cardsPlayedThisTurn;
+    }
+
+    /** @return number of actions available each turn */
+    public int getActionsPerTurn() {
+        return actionsPerTurn;
     }
 
     /** @return production quota for the current round */
@@ -189,7 +195,7 @@ public final class GameState {
         drawPile.addAll(selected);
         Collections.shuffle(drawPile, random);
         phase = GamePhase.PLAYING;
-        status = "Round " + round + " started. Play up to two cards this turn.";
+        status = "Round " + round + " started. Play up to " + actionsPerTurn + " cards this turn.";
         return true;
     }
 
@@ -312,6 +318,25 @@ public final class GameState {
     }
 
     /**
+     * Adds one action to the per-turn limit using the current round's quota.
+     *
+     * @return {@code true} when the action upgrade succeeds
+     */
+    public boolean upgradeActionsPerTurn() {
+        if (!canShop()) {
+            return false;
+        }
+        if (shopProduction < quota) {
+            status = "Not enough unspent production to upgrade actions per turn.";
+            return false;
+        }
+        actionsPerTurn++;
+        shopProduction -= quota;
+        status = "Actions per turn upgraded to " + actionsPerTurn + ".";
+        return true;
+    }
+
+    /**
      * Adds a production card to the deck while in the shop.
      *
      * @return {@code true} when the card is added
@@ -429,15 +454,15 @@ public final class GameState {
             status = "Finish the mulligan before playing cards.";
             return false;
         }
-        if (cardsPlayedThisTurn >= CARDS_PER_TURN) {
-            status = "You have already played two cards this turn.";
+        if (cardsPlayedThisTurn >= actionsPerTurn) {
+            status = "You have already played " + actionsPerTurn + " actions this turn.";
             return false;
         }
         return true;
     }
 
     private void finishTurnAfterLastPlay() {
-        if (cardsPlayedThisTurn >= CARDS_PER_TURN) {
+        if (cardsPlayedThisTurn >= actionsPerTurn) {
             finishTurn();
         }
     }
@@ -459,7 +484,8 @@ public final class GameState {
         } else {
             turn++;
             drawToHandSize();
-            status = "Turn " + turn + " of " + turnsThisRound + ". Play up to two cards.";
+            status = "Turn " + turn + " of " + turnsThisRound + ". Play up to "
+                    + actionsPerTurn + " cards.";
         }
     }
 

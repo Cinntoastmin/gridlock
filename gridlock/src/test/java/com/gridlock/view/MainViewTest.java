@@ -57,6 +57,9 @@ public class MainViewTest {
                 shopState.endTurn();
                 assertEquals(GamePhase.SHOP, shopState.getPhase());
                 new GameController(shopState, view).refresh();
+                buttonStartingWith(view, "Upgrade actions per turn").fire();
+                assertEquals(3, shopState.getActionsPerTurn());
+                assertEquals(28.0, shopState.getShopProduction(), 0.0001);
                 buttonStartingWith(view, "Expand board").fire();
                 assertEquals(4, shopState.getBoard().getRows());
                 assertEquals(4, shopState.getBoard().getColumns());

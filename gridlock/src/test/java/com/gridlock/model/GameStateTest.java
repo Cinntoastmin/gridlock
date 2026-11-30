@@ -252,6 +252,73 @@ public class GameStateTest {
     }
 
     @Test
+    public void actionUpgradesAreOnlyAvailableInTheShopAndRequireTheCurrentQuota() {
+        GameState state = new GameState(new Random(31));
+        assertEquals(2, state.getActionsPerTurn());
+        assertFalse(state.upgradeActionsPerTurn());
+        assertEquals(2, state.getActionsPerTurn());
+
+        state = shopReadyState(11);
+        assertEquals(5.0, state.getShopProduction(), 0.0001);
+        assertFalse(state.upgradeActionsPerTurn());
+        assertEquals(2, state.getActionsPerTurn());
+        assertEquals(5.0, state.getShopProduction(), 0.0001);
+    }
+
+    @Test
+    public void actionUpgradeCostsTheSameAsBoardExpansion() {
+        GameState state = shopReadyState(40);
+        double quota = state.getQuota();
+        double productionBeforePurchases = state.getShopProduction();
+
+        assertTrue(state.upgradeActionsPerTurn());
+        assertEquals(3, state.getActionsPerTurn());
+        assertEquals(productionBeforePurchases - quota, state.getShopProduction(), 0.0001);
+
+        assertTrue(state.expandBoard());
+        assertEquals(productionBeforePurchases - 2 * quota, state.getShopProduction(), 0.0001);
+    }
+
+    @Test
+    public void actionUpgradesCanBeRepeatedWhileAffordableAndPersistIntoTheNextRound() {
+        GameState state = shopReadyState(40);
+
+        for (int purchase = 0; purchase < 5; purchase++) {
+            assertTrue(state.upgradeActionsPerTurn());
+        }
+
+        assertEquals(7, state.getActionsPerTurn());
+        assertEquals(4.0, state.getShopProduction(), 0.0001);
+        assertFalse(state.upgradeActionsPerTurn());
+        assertEquals(7, state.getActionsPerTurn());
+        assertEquals(4.0, state.getShopProduction(), 0.0001);
+
+        assertTrue(state.finishShop());
+        assertEquals(7, state.getActionsPerTurn());
+    }
+
+    @Test
+    public void upgradedActionLimitAllowsThreeCardsToBePlayedInOneTurn() {
+        GameState state = gameWithUpgradedActionsAndThreeProductionCardsInHand();
+        assertEquals(3, state.getActionsPerTurn());
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+
+        int placed = 0;
+        for (Card card : state.getHand()) {
+            if (card.getType() == CardType.PRODUCTION) {
+                assertTrue(state.placeCard(card.getId(), 0, placed));
+                placed++;
+            }
+        }
+
+        assertEquals(3, placed);
+        assertEquals(2, state.getTurn());
+        assertEquals(GamePhase.PLAYING, state.getPhase());
+        assertEquals(0, state.getCardsPlayedThisTurn());
+        assertEquals(3.0, state.getRoundProduction(), 0.0001);
+    }
+
+    @Test
     public void cardCollectionsAreSnapshotsAndCannotBeModified() {
         GameState state = new GameState(new Random(21));
         List<Card> hand = state.getHand();
@@ -303,6 +370,34 @@ public class GameStateTest {
             }
         }
         throw new AssertionError("No building card in deck");
+    }
+
+    private GameState gameWithUpgradedActionsAndThreeProductionCardsInHand() {
+        for (int seed = 0; seed < 1000; seed++) {
+            GameState state = new GameState(new Random(seed));
+            Card production = new Card(CardType.PRODUCTION);
+            for (int level = 1; level < 12; level++) {
+                production.upgrade();
+            }
+            assertTrue(state.getBoard().placeCard(production, 0, 0));
+            assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+            state.endTurn();
+            assertEquals(GamePhase.SHOP, state.getPhase());
+            assertTrue(state.upgradeActionsPerTurn());
+            assertEquals(0.0, state.getShopProduction(), 0.0001);
+            assertTrue(state.finishShop());
+
+            int productionCards = 0;
+            for (Card card : state.getHand()) {
+                if (card.getType() == CardType.PRODUCTION) {
+                    productionCards++;
+                }
+            }
+            if (productionCards >= 3) {
+                return state;
+            }
+        }
+        throw new AssertionError("Could not find a hand with three production cards");
     }
 
     private GameState shopReadyState(int productionLevel) {

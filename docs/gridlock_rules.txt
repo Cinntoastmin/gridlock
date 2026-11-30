@@ -19,7 +19,9 @@ at the start of the game the players deck will consist of 10 cards:
         and enhancement buildings will increase their production multiplier
     1 "Overclock" which immediately generates the current factories production value and adds it to the total
 
-a turn ends after the player plays two cards (this value can be upgraded between rounds)
+a turn ends after the player plays two cards. In the upgrade phase, the player may
+increase this limit by one for the next and future turns. Each increase costs the
+current round's quota, the same cost as expanding the board by one row and column.
 
 at the end of the turn the current production value of the factory is added to the total round production
 then if the total round production exceeds the quota the round ends. 

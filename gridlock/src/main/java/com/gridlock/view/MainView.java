@@ -51,6 +51,8 @@ public final class MainView extends BorderPane {
         void addCard();
         /** Removes the selected owned card. */
         void removeCard(UUID cardId);
+        /** Purchases one additional action per turn. */
+        void upgradeActionsPerTurn();
         /** Purchases a one-row-and-column board expansion. */
         void expandBoard();
         /** Finishes the shop and starts the next round. */
@@ -96,7 +98,7 @@ public final class MainView extends BorderPane {
         productionLabel.setText("Round production: " + format(state.getRoundProduction()));
         factoryLabel.setText("Factory / turn: " + format(state.getFactoryProduction()));
         turnLabel.setText("Turn " + state.getTurn() + " / " + state.getTurnsThisRound()
-                + "     Cards " + state.getCardsPlayedThisTurn() + " / " + GameState.CARDS_PER_TURN);
+                + "     Actions " + state.getCardsPlayedThisTurn() + " / " + state.getActionsPerTurn());
         statusLabel.setText(state.getStatus());
 
         refreshBoard(state, selectedCardId);
@@ -236,6 +238,9 @@ public final class MainView extends BorderPane {
             });
             Button add = secondaryButton("Add production building (12)");
             add.setOnAction(event -> actions.addCard());
+            Button upgradeActions = secondaryButton("Upgrade actions per turn ("
+                    + format(state.getQuota()) + ")");
+            upgradeActions.setOnAction(event -> actions.upgradeActionsPerTurn());
             Button expand = secondaryButton("Expand board (+1 row, +1 column; "
                     + format(state.getQuota()) + ")");
             expand.setOnAction(event -> actions.expandBoard());
@@ -245,7 +250,7 @@ public final class MainView extends BorderPane {
                     heading("UPGRADE PHASE"),
                     helpText("Unspent production: " + format(state.getShopProduction())
                             + ". Any remainder carries into the next round."),
-                    cards, upgrade, remove, add, expand, nextRound);
+                    cards, upgrade, remove, add, upgradeActions, expand, nextRound);
         } else {
             controls.getChildren().addAll(
                     heading("GAME OVER"),

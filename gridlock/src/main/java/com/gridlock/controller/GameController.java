@@ -84,6 +84,12 @@ public final class GameController {
             }
 
             @Override
+            public void upgradeActionsPerTurn() {
+                gameState.upgradeActionsPerTurn();
+                refresh();
+            }
+
+            @Override
             public void expandBoard() {
                 gameState.expandBoard();
                 refresh();
