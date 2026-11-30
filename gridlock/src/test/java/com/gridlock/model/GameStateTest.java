@@ -53,6 +53,8 @@ public class GameStateTest {
     @Test
     public void playAgainStartsAFreshGameAndAllowsDifficultySelection() {
         GameState state = gameOverState();
+        assertEquals(3, state.getActionsPerTurn());
+        assertEquals(4, state.getBoard().getRows());
         Set<UUID> previousCardIds = new HashSet<>();
         for (Card card : state.getAllCards()) {
             previousCardIds.add(card.getId());
@@ -466,8 +468,18 @@ public class GameStateTest {
     private GameState gameOverState() {
         GameState state = new GameState(new Random(5));
         state.setDifficulty(Difficulty.HARD);
+        Card production = new Card(CardType.PRODUCTION);
+        for (int level = 1; level < 18; level++) {
+            production.upgrade();
+        }
+        assertTrue(state.getBoard().placeCard(production, 0, 0));
         assertTrue(state.finishMulligan(new ArrayList<UUID>()));
         state.endTurn();
+        assertEquals(GamePhase.SHOP, state.getPhase());
+        assertTrue(state.upgradeActionsPerTurn());
+        assertTrue(state.expandBoard());
+        assertTrue(state.finishShop());
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
         state.endTurn();
         state.endTurn();
         assertEquals(GamePhase.GAME_OVER, state.getPhase());

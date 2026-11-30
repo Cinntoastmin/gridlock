@@ -45,6 +45,8 @@ public final class MainView extends BorderPane {
         void endTurn();
         /** Changes the game difficulty. */
         void setDifficulty(Difficulty difficulty);
+        /** Starts a new game after game over. */
+        void playAgain();
         /** Upgrades the selected owned card. */
         void upgradeCard(UUID cardId);
         /** Adds a production card in the shop. */
@@ -252,11 +254,14 @@ public final class MainView extends BorderPane {
                             + ". Any remainder carries into the next round."),
                     cards, upgrade, remove, add, upgradeActions, expand, nextRound);
         } else {
+            Button playAgain = primaryButton("Play again");
+            playAgain.setOnAction(event -> actions.playAgain());
             controls.getChildren().addAll(
                     heading("GAME OVER"),
                     helpText(state.getStatus()),
                     helpText("Final production: " + format(state.getRoundProduction())
-                            + " / " + format(state.getQuota())));
+                            + " / " + format(state.getQuota())),
+                    playAgain);
         }
         setRight(controls);
     }
