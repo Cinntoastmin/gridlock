@@ -14,7 +14,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -24,6 +23,10 @@ import javafx.scene.layout.VBox;
  * JavaFX view for the board, hand, status, and phase controls.
  */
 public final class MainView extends BorderPane {
+    private static final double BASE_CELL_WIDTH = 172;
+    private static final double BASE_CELL_HEIGHT = 132;
+    private static final double BOARD_GAP = 8;
+
     /**
      * Actions forwarded from view controls to the game controller.
      */
@@ -115,12 +118,11 @@ public final class MainView extends BorderPane {
         header.setPadding(new Insets(0, 0, 18, 0));
         setTop(header);
 
-        boardView.setHgap(8);
-        boardView.setVgap(8);
+        boardView.setHgap(BOARD_GAP);
+        boardView.setVgap(BOARD_GAP);
         boardView.setAlignment(Pos.CENTER);
-        ScrollPane boardScroll = new ScrollPane(boardView);
-        boardScroll.setPannable(true);
-        setCenter(boardScroll);
+        boardView.setStyle("-fx-background-color: #111827;");
+        setCenter(boardView);
 
         statusLabel.setWrapText(true);
         statusLabel.setMinHeight(44);
@@ -132,21 +134,32 @@ public final class MainView extends BorderPane {
 
     private void refreshBoard(GameState state, UUID selectedCardId) {
         boardView.getChildren().clear();
-        for (int row = 0; row < state.getBoard().getRows(); row++) {
-            for (int column = 0; column < state.getBoard().getColumns(); column++) {
+        int rows = state.getBoard().getRows();
+        int columns = state.getBoard().getColumns();
+        double boardWidth = GameState.BOARD_COLUMNS * BASE_CELL_WIDTH
+                + (GameState.BOARD_COLUMNS - 1) * BOARD_GAP;
+        double boardHeight = GameState.BOARD_ROWS * BASE_CELL_HEIGHT
+                + (GameState.BOARD_ROWS - 1) * BOARD_GAP;
+        double cellWidth = (boardWidth - (columns - 1) * BOARD_GAP) / columns;
+        double cellHeight = (boardHeight - (rows - 1) * BOARD_GAP) / rows;
+        double fontSize = Math.max(6, Math.min(14, Math.min(cellWidth / 12, cellHeight / 8)));
+
+        for (int row = 0; row < rows; row++) {
+            for (int column = 0; column < columns; column++) {
                 BoardSlot slot = state.getBoard().getSlot(row, column);
                 Button tile = new Button();
-                tile.setPrefSize(172, 132);
-                tile.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                tile.setMinSize(cellWidth, cellHeight);
+                tile.setPrefSize(cellWidth, cellHeight);
+                tile.setMaxSize(cellWidth, cellHeight);
                 if (slot.getCard() == null) {
                     tile.setText("EMPTY");
-                    tile.setStyle(boardStyle(false));
+                    tile.setStyle(boardStyle(false, Math.min(13, fontSize)));
                 } else {
                     Card card = slot.getCard();
                     tile.setText(card.getName() + "\nLv. " + card.getLevel()
                             + (card.getType() == CardType.PRODUCTION
                             ? "\n" + format(card.getBaseProduction()) + " base / turn" : ""));
-                    tile.setStyle(boardStyle(true));
+                    tile.setStyle(boardStyle(true, fontSize));
                 }
                 int targetRow = row;
                 int targetColumn = column;
@@ -286,10 +299,12 @@ public final class MainView extends BorderPane {
         label.setStyle("-fx-text-fill: #e2e8f0; -fx-font-size: 13px;");
     }
 
-    private String boardStyle(boolean occupied) {
+    private String boardStyle(boolean occupied, double fontSize) {
         return occupied
-                ? "-fx-background-color: #3730a3; -fx-text-fill: #ffffff; -fx-font-size: 14px; -fx-background-radius: 10;"
-                : "-fx-background-color: #1f2937; -fx-text-fill: #94a3b8; -fx-font-size: 13px; -fx-border-color: #475569; -fx-border-radius: 10; -fx-background-radius: 10;";
+                ? "-fx-background-color: #3730a3; -fx-text-fill: #ffffff; -fx-font-size: "
+                        + fontSize + "px; -fx-background-radius: 10;"
+                : "-fx-background-color: #1f2937; -fx-text-fill: #94a3b8; -fx-font-size: "
+                        + fontSize + "px; -fx-border-color: #475569; -fx-border-radius: 10; -fx-background-radius: 10;";
     }
 
     private String cardStyle(boolean selected, boolean mulliganed) {

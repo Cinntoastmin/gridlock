@@ -18,7 +18,7 @@ import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
-import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.GridPane;
 import org.junit.Test;
 
 public class MainViewTest {
@@ -32,6 +32,11 @@ public class MainViewTest {
                 GameState state = stateWithProductionInHand();
                 MainView view = new MainView();
                 new GameController(state, view).refresh();
+                GridPane initialBoard = (GridPane) view.getCenter();
+                double initialBoardWidth = preferredBoardWidth(initialBoard);
+                double initialBoardHeight = preferredBoardHeight(initialBoard);
+                double initialCellWidth = ((Button) initialBoard.getChildren().get(0)).getPrefWidth();
+                assertTrue(initialBoard.getStyle().contains("#111827"));
 
                 button(view, "Start turn").fire();
                 assertEquals(GamePhase.PLAYING, state.getPhase());
@@ -56,6 +61,11 @@ public class MainViewTest {
                 assertEquals(4, shopState.getBoard().getRows());
                 assertEquals(4, shopState.getBoard().getColumns());
                 assertEquals(16, countButtons(view, "EMPTY"));
+                GridPane expandedBoard = (GridPane) view.getCenter();
+                assertTrue(((Button) expandedBoard.getChildren().get(0)).getPrefWidth() < initialCellWidth);
+                assertEquals(initialBoardWidth, preferredBoardWidth(expandedBoard), 0.0001);
+                assertEquals(initialBoardHeight, preferredBoardHeight(expandedBoard), 0.0001);
+                assertTrue(expandedBoard.getStyle().contains("#111827"));
 
                 GameState gameOverState = new GameState(new Random(43));
                 gameOverState.finishMulligan(new ArrayList<>());
@@ -110,16 +120,7 @@ public class MainViewTest {
                     return (Button) node;
                 }
             }
-            if (node instanceof ScrollPane) {
-                Node content = ((ScrollPane) node).getContent();
-                if (content instanceof Parent) {
-                    Button match = findButton((Parent) content, text, startsWith);
-                    if (match != null) {
-                        return match;
-                    }
-                }
-            }
-            else if (node instanceof Parent) {
+            if (node instanceof Parent) {
                 Button match = findButton((Parent) node, text, startsWith);
                 if (match != null) {
                     return match;
@@ -135,16 +136,36 @@ public class MainViewTest {
             if (node instanceof Button && text.equals(((Button) node).getText())) {
                 count++;
             }
-            if (node instanceof ScrollPane) {
-                Node content = ((ScrollPane) node).getContent();
-                if (content instanceof Parent) {
-                    count += countButtons((Parent) content, text);
-                }
-            }
-            else if (node instanceof Parent) {
+            if (node instanceof Parent) {
                 count += countButtons((Parent) node, text);
             }
         }
         return count;
+    }
+
+    private double preferredBoardWidth(GridPane board) {
+        double width = 0;
+        int columns = 0;
+        for (Node node : board.getChildren()) {
+            Integer row = GridPane.getRowIndex(node);
+            if (node instanceof Button && (row == null || row == 0)) {
+                width += ((Button) node).getPrefWidth();
+                columns++;
+            }
+        }
+        return width + Math.max(0, columns - 1) * board.getHgap();
+    }
+
+    private double preferredBoardHeight(GridPane board) {
+        double height = 0;
+        int rows = 0;
+        for (Node node : board.getChildren()) {
+            Integer column = GridPane.getColumnIndex(node);
+            if (node instanceof Button && (column == null || column == 0)) {
+                height += ((Button) node).getPrefHeight();
+                rows++;
+            }
+        }
+        return height + Math.max(0, rows - 1) * board.getVgap();
     }
 }
