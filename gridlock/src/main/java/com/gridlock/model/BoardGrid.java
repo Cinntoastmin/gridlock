@@ -8,9 +8,9 @@ import java.util.List;
  * Stores the board slots and building placement rules.
  */
 public final class BoardGrid {
-    private final int rows;
-    private final int columns;
-    private final BoardSlot[][] slots;
+    private int rows;
+    private int columns;
+    private BoardSlot[][] slots;
 
     /**
      * Creates a board with the requested positive dimensions.
@@ -45,6 +45,25 @@ public final class BoardGrid {
      */
     public int getColumns() {
         return columns;
+    }
+
+    /**
+     * Adds one row and one column while retaining existing slots.
+     */
+    public void expand() {
+        BoardSlot[][] expandedSlots = new BoardSlot[rows + 1][columns + 1];
+        for (int row = 0; row <= rows; row++) {
+            for (int column = 0; column <= columns; column++) {
+                if (row < rows && column < columns) {
+                    expandedSlots[row][column] = slots[row][column];
+                } else {
+                    expandedSlots[row][column] = new BoardSlot(row, column);
+                }
+            }
+        }
+        slots = expandedSlots;
+        rows++;
+        columns++;
     }
 
     /**

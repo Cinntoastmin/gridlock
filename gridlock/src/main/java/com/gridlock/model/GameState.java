@@ -356,6 +356,25 @@ public final class GameState {
     }
 
     /**
+     * Expands the board by one row and column using the current round's quota.
+     *
+     * @return {@code true} when the expansion is purchased
+     */
+    public boolean expandBoard() {
+        if (!canShop()) {
+            return false;
+        }
+        if (shopProduction < quota) {
+            status = "Not enough unspent production to expand the board.";
+            return false;
+        }
+        board.expand();
+        shopProduction -= quota;
+        status = "Board expanded to " + board.getRows() + " x " + board.getColumns() + ".";
+        return true;
+    }
+
+    /**
      * Starts the next round after shop purchases.
      *
      * @return {@code true} when the next round begins

@@ -84,6 +84,12 @@ public final class GameController {
             }
 
             @Override
+            public void expandBoard() {
+                gameState.expandBoard();
+                refresh();
+            }
+
+            @Override
             public void finishShop() {
                 gameState.finishShop();
                 mulliganSelection.clear();

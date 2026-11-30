@@ -2,6 +2,7 @@ package com.gridlock.model;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -81,6 +82,21 @@ public class BoardGridTest {
         assertTrue(board.placeCard(new Card(CardType.PRODUCTION), 0, 0));
         assertTrue(board.augmentCard(0, 0));
         assertEquals(2, board.getSlot(0, 0).getCard().getLevel());
+    }
+
+    @Test
+    public void expansionAddsARowAndColumnWithoutMovingExistingCards() {
+        BoardGrid board = new BoardGrid(3, 3);
+        Card existing = new Card(CardType.PRODUCTION);
+        assertTrue(board.placeCard(existing, 2, 1));
+
+        board.expand();
+
+        assertEquals(4, board.getRows());
+        assertEquals(4, board.getColumns());
+        assertEquals(16, board.getSlots().size());
+        assertSame(existing, board.getSlot(2, 1).getCard());
+        assertFalse(board.getSlot(3, 3).isOccupied());
     }
 
     private void assertIllegalDimensions(int rows, int columns) {

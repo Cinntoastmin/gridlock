@@ -194,6 +194,64 @@ public class GameStateTest {
     }
 
     @Test
+    public void boardExpansionIsOnlyAvailableInTheShopAndCostsTheCurrentQuota() {
+        GameState state = new GameState(new Random(29));
+        assertFalse(state.expandBoard());
+        assertEquals(3, state.getBoard().getRows());
+        assertEquals(3, state.getBoard().getColumns());
+
+        state = shopReadyState(40);
+        double previousRoundQuota = state.getQuota();
+        double productionBeforeExpansion = state.getShopProduction();
+
+        assertTrue(state.expandBoard());
+        assertEquals(4, state.getBoard().getRows());
+        assertEquals(4, state.getBoard().getColumns());
+        assertEquals(productionBeforeExpansion - previousRoundQuota,
+                state.getShopProduction(), 0.0001);
+    }
+
+    @Test
+    public void boardExpansionCanBeRepeatedWhileAffordableAndPersistsIntoNextRound() {
+        GameState state = shopReadyState(40);
+        for (int purchase = 0; purchase < 5; purchase++) {
+            assertTrue(state.expandBoard());
+        }
+
+        assertEquals(8, state.getBoard().getRows());
+        assertEquals(8, state.getBoard().getColumns());
+        assertEquals(4.0, state.getShopProduction(), 0.0001);
+        assertFalse(state.expandBoard());
+        assertEquals(8, state.getBoard().getRows());
+        assertEquals(4.0, state.getShopProduction(), 0.0001);
+
+        assertTrue(state.finishShop());
+        assertEquals(8, state.getBoard().getRows());
+        assertEquals(8, state.getBoard().getColumns());
+    }
+
+    @Test
+    public void boardExpansionCostTracksThePreviousRoundsQuota() {
+        GameState state = shopReadyState(40);
+        assertTrue(state.expandBoard());
+        assertTrue(state.finishShop());
+        assertEquals(9.0, state.getQuota(), 0.0001);
+
+        Card production = new Card(CardType.PRODUCTION);
+        for (int level = 1; level < 40; level++) {
+            production.upgrade();
+        }
+        assertTrue(state.getBoard().placeCard(production, 0, 0));
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+        state.endTurn();
+        assertEquals(GamePhase.SHOP, state.getPhase());
+
+        double productionBeforeExpansion = state.getShopProduction();
+        assertTrue(state.expandBoard());
+        assertEquals(productionBeforeExpansion - 9.0, state.getShopProduction(), 0.0001);
+    }
+
+    @Test
     public void cardCollectionsAreSnapshotsAndCannotBeModified() {
         GameState state = new GameState(new Random(21));
         List<Card> hand = state.getHand();
