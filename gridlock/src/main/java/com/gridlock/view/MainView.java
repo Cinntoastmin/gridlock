@@ -19,18 +19,35 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+/**
+ * JavaFX view for the board, hand, status, and phase controls.
+ */
 public final class MainView extends BorderPane {
+    /**
+     * Actions forwarded from view controls to the game controller.
+     */
     public interface Actions {
+        /** Selects a card in hand for placement or use. */
         void selectCard(UUID cardId);
+        /** Toggles a hand card as a mulligan selection. */
         void selectMulliganCard(UUID cardId);
+        /** Places or augments at the requested board coordinate. */
         void placeCard(int row, int column);
+        /** Uses the selected Overclock card. */
         void playOverclock();
+        /** Finishes mulligan and starts the round. */
         void finishMulligan();
+        /** Ends the current turn. */
         void endTurn();
+        /** Changes the game difficulty. */
         void setDifficulty(Difficulty difficulty);
+        /** Upgrades the selected owned card. */
         void upgradeCard(UUID cardId);
+        /** Adds a production card in the shop. */
         void addCard();
+        /** Removes the selected owned card. */
         void removeCard(UUID cardId);
+        /** Finishes the shop and starts the next round. */
         void finishShop();
     }
 
@@ -44,16 +61,29 @@ public final class MainView extends BorderPane {
     private final HBox handView = new HBox(10);
     private Actions actions;
 
+    /** Creates and lays out the main view. */
     public MainView() {
         setPadding(new Insets(18));
         setStyle("-fx-background-color: #111827; -fx-font-family: 'Segoe UI';");
         buildLayout();
     }
 
+    /**
+     * Connects view controls to controller callbacks.
+     *
+     * @param actions callback implementation
+     */
     public void setActions(Actions actions) {
         this.actions = actions;
     }
 
+    /**
+     * Rebuilds controls and labels from the current game state.
+     *
+     * @param state state to display
+     * @param selectedCardId currently selected hand card, or {@code null}
+     * @param mulliganSelection cards selected for mulligan
+     */
     public void refresh(GameState state, UUID selectedCardId, List<UUID> mulliganSelection) {
         roundLabel.setText("ROUND " + state.getRound());
         quotaLabel.setText("Quota: " + format(state.getQuota()));

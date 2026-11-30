@@ -4,11 +4,21 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Stores the board slots and building placement rules.
+ */
 public final class BoardGrid {
     private final int rows;
     private final int columns;
     private final BoardSlot[][] slots;
 
+    /**
+     * Creates a board with the requested positive dimensions.
+     *
+     * @param rows number of board rows
+     * @param columns number of board columns
+     * @throws IllegalArgumentException if a dimension is not positive
+     */
     public BoardGrid(int rows, int columns) {
         if (rows < 1 || columns < 1) {
             throw new IllegalArgumentException("Board dimensions must be positive.");
@@ -23,14 +33,28 @@ public final class BoardGrid {
         }
     }
 
+    /**
+     * @return number of rows
+     */
     public int getRows() {
         return rows;
     }
 
+    /**
+     * @return number of columns
+     */
     public int getColumns() {
         return columns;
     }
 
+    /**
+     * Gets a slot at a board coordinate.
+     *
+     * @param row zero-based row
+     * @param column zero-based column
+     * @return the slot at the coordinate
+     * @throws IndexOutOfBoundsException if the coordinate is outside the board
+     */
     public BoardSlot getSlot(int row, int column) {
         if (row < 0 || row >= rows || column < 0 || column >= columns) {
             throw new IndexOutOfBoundsException("Slot is outside the board.");
@@ -38,6 +62,9 @@ public final class BoardGrid {
         return slots[row][column];
     }
 
+    /**
+     * @return an unmodifiable snapshot of every board slot
+     */
     public List<BoardSlot> getSlots() {
         List<BoardSlot> allSlots = new ArrayList<>();
         for (BoardSlot[] row : slots) {
@@ -46,6 +73,12 @@ public final class BoardGrid {
         return Collections.unmodifiableList(allSlots);
     }
 
+    /**
+     * Gets orthogonally adjacent slots.
+     *
+     * @param slot the center slot
+     * @return an unmodifiable list of neighboring slots
+     */
     public List<BoardSlot> getAdjacentSlots(BoardSlot slot) {
         List<BoardSlot> neighbors = new ArrayList<>(4);
         addIfInBounds(neighbors, slot.getRow() - 1, slot.getColumn());
@@ -55,6 +88,14 @@ public final class BoardGrid {
         return Collections.unmodifiableList(neighbors);
     }
 
+    /**
+     * Places a production or enhancement card in an empty slot.
+     *
+     * @param card card to place
+     * @param row destination row
+     * @param column destination column
+     * @return {@code true} when the card was placed
+     */
     public boolean placeCard(Card card, int row, int column) {
         BoardSlot slot = getSlot(row, column);
         if (slot.isOccupied() || !isBuilding(card)) {
@@ -64,6 +105,13 @@ public final class BoardGrid {
         return true;
     }
 
+    /**
+     * Upgrades the building in an occupied slot.
+     *
+     * @param row target row
+     * @param column target column
+     * @return {@code true} when a building was upgraded
+     */
     public boolean augmentCard(int row, int column) {
         BoardSlot slot = getSlot(row, column);
         if (!slot.isOccupied() || !isBuilding(slot.getCard())) {
@@ -73,6 +121,13 @@ public final class BoardGrid {
         return true;
     }
 
+    /**
+     * Removes the card from a slot.
+     *
+     * @param row target row
+     * @param column target column
+     * @return the removed card, or {@code null}
+     */
     public Card removeCard(int row, int column) {
         BoardSlot slot = getSlot(row, column);
         Card card = slot.getCard();
@@ -80,6 +135,11 @@ public final class BoardGrid {
         return card;
     }
 
+    /**
+     * Removes and returns all cards on the board.
+     *
+     * @return cards removed from the board
+     */
     public List<Card> clear() {
         List<Card> cards = new ArrayList<>();
         for (BoardSlot[] row : slots) {
@@ -92,6 +152,12 @@ public final class BoardGrid {
         return cards;
     }
 
+    /**
+     * Calculates the adjacency multiplier for a slot.
+     *
+     * @param slot the slot whose neighboring enhancers are considered
+     * @return the synergy multiplier
+     */
     public double calculateSynergyMultiplier(BoardSlot slot) {
         double multiplier = 1;
         for (BoardSlot neighbor : getAdjacentSlots(slot)) {
