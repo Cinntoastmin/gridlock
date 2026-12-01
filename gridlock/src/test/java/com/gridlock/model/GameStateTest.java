@@ -104,7 +104,7 @@ public class GameStateTest {
     }
 
     @Test
-    public void meetingQuotaOpensTheShopAndCarriesSurplusIntoTheNextRound() {
+    public void meetingQuotaOpensTheShopAndCarriesUnspentProductionIntoTheNextRound() {
         GameState state = new GameState(new Random(5));
         assertTrue(state.finishMulligan(new ArrayList<UUID>()));
         assertTrue(state.getBoard().placeCard(new Card(CardType.PRODUCTION), 0, 0));
@@ -118,12 +118,23 @@ public class GameStateTest {
         state.endTurn();
 
         assertEquals(GamePhase.SHOP, state.getPhase());
-        assertEquals(4, state.getShopProduction(), 0.0001);
+        assertEquals(10, state.getShopProduction(), 0.0001);
         assertTrue(state.finishShop());
         assertEquals(GamePhase.MULLIGAN, state.getPhase());
         assertEquals(2, state.getRound());
         assertEquals(9, state.getQuota(), 0.0001);
-        assertEquals(4, state.getRoundProduction(), 0.0001);
+        assertEquals(10, state.getRoundProduction(), 0.0001);
+    }
+
+    @Test
+    public void allProductionIsSpendableWhenTheQuotaIsMetExactly() {
+        GameState state = shopReadyState(6);
+
+        assertEquals(GamePhase.SHOP, state.getPhase());
+        assertEquals(6.0, state.getRoundProduction(), 0.0001);
+        assertEquals(6.0, state.getShopProduction(), 0.0001);
+        assertTrue(state.upgradeActionsPerTurn());
+        assertEquals(0.0, state.getShopProduction(), 0.0001);
     }
 
     @Test
@@ -211,23 +222,23 @@ public class GameStateTest {
     public void shopPurchasesUpdateDeckAndSpendProduction() {
         GameState state = shopReadyState(40);
         assertEquals(GamePhase.SHOP, state.getPhase());
-        assertEquals(34.0, state.getShopProduction(), 0.0001);
+        assertEquals(40.0, state.getShopProduction(), 0.0001);
 
         Card building = buildingCardOwnedBy(state);
         UUID buildingId = building.getId();
         assertTrue(state.upgradeCard(buildingId));
         assertEquals(2, building.getLevel());
-        assertEquals(26.0, state.getShopProduction(), 0.0001);
+        assertEquals(32.0, state.getShopProduction(), 0.0001);
 
         int cardCount = state.getAllCards().size();
         assertTrue(state.addProductionCard());
         assertEquals(cardCount + 1, state.getAllCards().size());
-        assertEquals(14.0, state.getShopProduction(), 0.0001);
+        assertEquals(20.0, state.getShopProduction(), 0.0001);
 
         UUID removeId = state.getAllCards().get(0).getId();
         assertTrue(state.removeCard(removeId));
         assertEquals(cardCount, state.getAllCards().size());
-        assertEquals(8.0, state.getShopProduction(), 0.0001);
+        assertEquals(14.0, state.getShopProduction(), 0.0001);
     }
 
     @Test
@@ -239,11 +250,12 @@ public class GameStateTest {
         assertFalse(state.finishShop());
 
         state = shopReadyState(7);
-        assertFalse(state.upgradeCard(UUID.randomUUID()));
+        Card building = buildingCardOwnedBy(state);
+        assertFalse(state.upgradeCard(building.getId()));
         assertFalse(state.addProductionCard());
-        assertFalse(state.removeCard(UUID.randomUUID()));
-        assertFalse(state.removeCard(state.getAllCards().get(0).getId()));
         assertTrue(state.getStatus().contains("Not enough"));
+        assertFalse(state.removeCard(UUID.randomUUID()));
+        assertTrue(state.removeCard(state.getAllCards().get(0).getId()));
     }
 
     @Test
@@ -267,20 +279,20 @@ public class GameStateTest {
     @Test
     public void boardExpansionCanBeRepeatedWhileAffordableAndPersistsIntoNextRound() {
         GameState state = shopReadyState(40);
-        for (int purchase = 0; purchase < 5; purchase++) {
+        for (int purchase = 0; purchase < 6; purchase++) {
             assertTrue(state.expandBoard());
         }
 
-        assertEquals(8, state.getBoard().getRows());
-        assertEquals(8, state.getBoard().getColumns());
+        assertEquals(9, state.getBoard().getRows());
+        assertEquals(9, state.getBoard().getColumns());
         assertEquals(4.0, state.getShopProduction(), 0.0001);
         assertFalse(state.expandBoard());
-        assertEquals(8, state.getBoard().getRows());
+        assertEquals(9, state.getBoard().getRows());
         assertEquals(4.0, state.getShopProduction(), 0.0001);
 
         assertTrue(state.finishShop());
-        assertEquals(8, state.getBoard().getRows());
-        assertEquals(8, state.getBoard().getColumns());
+        assertEquals(9, state.getBoard().getRows());
+        assertEquals(9, state.getBoard().getColumns());
     }
 
     @Test
@@ -312,9 +324,9 @@ public class GameStateTest {
         assertEquals(2, state.getActionsPerTurn());
 
         state = shopReadyState(11);
-        assertEquals(5.0, state.getShopProduction(), 0.0001);
-        assertFalse(state.upgradeActionsPerTurn());
-        assertEquals(2, state.getActionsPerTurn());
+        assertEquals(11.0, state.getShopProduction(), 0.0001);
+        assertTrue(state.upgradeActionsPerTurn());
+        assertEquals(3, state.getActionsPerTurn());
         assertEquals(5.0, state.getShopProduction(), 0.0001);
     }
 
@@ -336,18 +348,18 @@ public class GameStateTest {
     public void actionUpgradesCanBeRepeatedWhileAffordableAndPersistIntoTheNextRound() {
         GameState state = shopReadyState(40);
 
-        for (int purchase = 0; purchase < 5; purchase++) {
+        for (int purchase = 0; purchase < 6; purchase++) {
             assertTrue(state.upgradeActionsPerTurn());
         }
 
-        assertEquals(7, state.getActionsPerTurn());
+        assertEquals(8, state.getActionsPerTurn());
         assertEquals(4.0, state.getShopProduction(), 0.0001);
         assertFalse(state.upgradeActionsPerTurn());
-        assertEquals(7, state.getActionsPerTurn());
+        assertEquals(8, state.getActionsPerTurn());
         assertEquals(4.0, state.getShopProduction(), 0.0001);
 
         assertTrue(state.finishShop());
-        assertEquals(7, state.getActionsPerTurn());
+        assertEquals(8, state.getActionsPerTurn());
     }
 
     @Test
@@ -429,7 +441,7 @@ public class GameStateTest {
         for (int seed = 0; seed < 1000; seed++) {
             GameState state = new GameState(new Random(seed));
             Card production = new Card(CardType.PRODUCTION);
-            for (int level = 1; level < 12; level++) {
+            for (int level = 1; level < 6; level++) {
                 production.upgrade();
             }
             assertTrue(state.getBoard().placeCard(production, 0, 0));

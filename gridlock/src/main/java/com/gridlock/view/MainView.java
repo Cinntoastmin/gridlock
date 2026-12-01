@@ -250,7 +250,7 @@ public final class MainView extends BorderPane {
             nextRound.setOnAction(event -> actions.finishShop());
             controls.getChildren().addAll(
                     heading("UPGRADE PHASE"),
-                    helpText("Unspent production: " + format(state.getShopProduction())
+                    helpText("Production available: " + format(state.getShopProduction())
                             + ". Any remainder carries into the next round."),
                     cards, upgrade, remove, add, upgradeActions, expand, nextRound);
         } else {

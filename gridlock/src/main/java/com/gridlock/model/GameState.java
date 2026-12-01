@@ -505,7 +505,7 @@ public final class GameState {
         cardsPlayedThisTurn = 0;
 
         if (roundProduction >= quota) {
-            shopProduction = roundProduction - quota;
+            shopProduction = roundProduction;
             prepareShop();
             phase = GamePhase.SHOP;
             status = "Quota met! Spend " + format(shopProduction) + " production or carry it forward.";
