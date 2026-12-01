@@ -23,8 +23,9 @@ a turn ends after the player plays two cards. In the upgrade phase, the player m
 increase this limit by one for the next and future turns. Each increase costs the
 current round's quota, the same cost as expanding the board by one row and column.
 
-at the end of the turn the current production value of the factory is added to the total round production
-then if the total round production exceeds the quota the round ends. 
+at the end of the turn the current production value of the factory is added to the total round production.
+when the total round production meets or exceeds the quota, the upgrade phase begins and all production
+earned that round is available to spend. The quota is a target, not a deduction from the spendable production.
 
 if after the final turn the total round production does not meet or exceed the quota the game ends
 after game over, the player may choose Play again to start a fresh game with the
@@ -46,7 +47,7 @@ they may:
         remove cards from their deck (minimum deck size 0)
         (more options may come but start here)
 
-then after the player modifies their deck the unspent production is added to their 
+then after the player modifies their deck the unspent production is added to their
 next round's total production and the next round begins:
     board is empty
     player draws up to four cards
