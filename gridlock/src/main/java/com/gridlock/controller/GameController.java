@@ -4,6 +4,7 @@ import com.gridlock.model.Card;
 import com.gridlock.model.CardType;
 import com.gridlock.model.Difficulty;
 import com.gridlock.model.GameState;
+import com.gridlock.model.TurnSummary;
 import com.gridlock.view.MainView;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,86 +31,114 @@ public final class GameController {
         mainView.setActions(new MainView.Actions() {
             @Override
             public void selectCard(UUID cardId) {
-                selectHandCard(cardId);
+                if (!isTurnSummaryShowing()) {
+                    selectHandCard(cardId);
+                }
             }
 
             @Override
             public void selectMulliganCard(UUID cardId) {
-                toggleMulliganCard(cardId);
+                if (!isTurnSummaryShowing()) {
+                    toggleMulliganCard(cardId);
+                }
             }
 
             @Override
             public void placeCard(int row, int column) {
-                playOnSlot(row, column);
+                if (!isTurnSummaryShowing()) {
+                    playOnSlot(row, column);
+                }
             }
 
             @Override
             public void playOverclock() {
-                useOverclock();
+                if (!isTurnSummaryShowing()) {
+                    useOverclock();
+                }
             }
 
             @Override
             public void finishMulligan() {
-                startRound();
+                if (!isTurnSummaryShowing()) {
+                    startRound();
+                }
             }
 
             @Override
             public void endTurn() {
-                gameState.endTurn();
-                refresh();
+                if (!isTurnSummaryShowing()) {
+                    gameState.endTurn();
+                    refreshAfterTurnAction();
+                }
             }
 
             @Override
             public void setDifficulty(Difficulty difficulty) {
-                gameState.setDifficulty(difficulty);
-                refresh();
+                if (!isTurnSummaryShowing()) {
+                    gameState.setDifficulty(difficulty);
+                    refresh();
+                }
             }
 
             @Override
             public void playAgain() {
-                if (gameState.playAgain()) {
-                    mulliganSelection.clear();
-                    selectedCardId = null;
+                if (!isTurnSummaryShowing()) {
+                    if (gameState.playAgain()) {
+                        mulliganSelection.clear();
+                        selectedCardId = null;
+                    }
+                    refresh();
                 }
-                refresh();
             }
 
             @Override
             public void upgradeCard(UUID cardId) {
-                gameState.upgradeCard(cardId);
-                refresh();
+                if (!isTurnSummaryShowing()) {
+                    gameState.upgradeCard(cardId);
+                    refresh();
+                }
             }
 
             @Override
             public void addCard() {
-                gameState.addProductionCard();
-                refresh();
+                if (!isTurnSummaryShowing()) {
+                    gameState.addProductionCard();
+                    refresh();
+                }
             }
 
             @Override
             public void removeCard(UUID cardId) {
-                gameState.removeCard(cardId);
-                refresh();
+                if (!isTurnSummaryShowing()) {
+                    gameState.removeCard(cardId);
+                    refresh();
+                }
             }
 
             @Override
             public void upgradeActionsPerTurn() {
-                gameState.upgradeActionsPerTurn();
-                refresh();
+                if (!isTurnSummaryShowing()) {
+                    gameState.upgradeActionsPerTurn();
+                    refresh();
+                }
             }
 
             @Override
             public void expandBoard() {
-                gameState.expandBoard();
-                refresh();
+                if (!isTurnSummaryShowing()) {
+                    gameState.expandBoard();
+                    refresh();
+                }
             }
 
             @Override
             public void finishShop() {
-                gameState.finishShop();
-                mulliganSelection.clear();
-                selectedCardId = null;
-                refresh();
+                if (!isTurnSummaryShowing()) {
+                    gameState.finishShop();
+                    mulliganSelection.clear();
+                    selectedCardId = null;
+                    refresh();
+                }
             }
         });
     }
@@ -125,6 +154,10 @@ public final class GameController {
      * Releases controller resources when the application stops.
      */
     public void stop() {
+    }
+
+    private boolean isTurnSummaryShowing() {
+        return mainView.isTurnSummaryShowing();
     }
 
     private void selectHandCard(UUID cardId) {
@@ -163,7 +196,7 @@ public final class GameController {
                 selectedCardId = null;
             }
         }
-        refresh();
+        refreshAfterTurnAction();
     }
 
     private void useOverclock() {
@@ -172,7 +205,15 @@ public final class GameController {
                 selectedCardId = null;
             }
         }
+        refreshAfterTurnAction();
+    }
+
+    private void refreshAfterTurnAction() {
+        TurnSummary summary = gameState.consumeTurnSummary();
         refresh();
+        if (summary != null) {
+            mainView.showTurnSummary(summary);
+        }
     }
 
     private void startRound() {
