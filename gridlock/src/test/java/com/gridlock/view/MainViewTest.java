@@ -47,6 +47,7 @@ public class MainViewTest {
                 assertTrue(state.getBoard().getSlot(0, 0).isOccupied());
                 button(view, "End turn").fire();
                 assertEquals(2, state.getTurn());
+                button(view, "Continue").fire();
 
                 GameState shopState = new GameState(new Random(41));
                 Card highOutput = new Card(CardType.PRODUCTION);
