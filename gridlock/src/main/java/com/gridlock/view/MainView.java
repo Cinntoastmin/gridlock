@@ -6,18 +6,29 @@ import com.gridlock.model.CardType;
 import com.gridlock.model.Difficulty;
 import com.gridlock.model.GamePhase;
 import com.gridlock.model.GameState;
+import com.gridlock.model.TurnSummary;
 import java.util.List;
 import java.util.UUID;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 /**
  * JavaFX view for the board, hand, status, and phase controls.
@@ -69,6 +80,18 @@ public final class MainView extends BorderPane {
     private final Label statusLabel = new Label();
     private final GridPane boardView = new GridPane();
     private final HBox handView = new HBox(10);
+    private final StackPane turnSummaryOverlay = new StackPane();
+    private final Label turnSummaryHeading = new Label();
+    private final Label productionGainLabel = new Label();
+    private final Label productionTotalLabel = new Label();
+    private final Label finalTotalLabel = new Label();
+    private final Label turnsRemainingLabel = new Label();
+    private final ProgressBar quotaProgressBar = new ProgressBar();
+    private final Button continueAfterTurnButton = new Button("Continue");
+    private final DoubleProperty animatedProduction = new SimpleDoubleProperty();
+    private final DoubleProperty animatedQuotaProgress = new SimpleDoubleProperty();
+    private double animatedQuota;
+    private Timeline turnSummaryAnimation;
     private Actions actions;
 
     /** Creates and lays out the main view. */
@@ -76,6 +99,10 @@ public final class MainView extends BorderPane {
         setPadding(new Insets(18));
         setStyle("-fx-background-color: #111827; -fx-font-family: 'Segoe UI';");
         buildLayout();
+        buildTurnSummaryOverlay();
+        getChildren().add(turnSummaryOverlay);
+        turnSummaryOverlay.setVisible(false);
+        turnSummaryOverlay.setManaged(false);
     }
 
     /**
@@ -108,6 +135,75 @@ public final class MainView extends BorderPane {
         updatePhaseControls(state, selectedCardId);
     }
 
+    /**
+     * Displays the summary for a completed turn and animates its production award.
+     *
+     * @param summary completed turn details
+     */
+    public void showTurnSummary(TurnSummary summary) {
+        if (turnSummaryAnimation != null) {
+            turnSummaryAnimation.stop();
+        }
+
+        GamePhase resultingPhase = summary.getResultingPhase();
+        if (resultingPhase == GamePhase.SHOP) {
+            turnSummaryHeading.setText("QUOTA MET!");
+            turnsRemainingLabel.setText("Upgrade phase unlocked.");
+        } else if (resultingPhase == GamePhase.GAME_OVER) {
+            turnSummaryHeading.setText("QUOTA MISSED");
+            turnsRemainingLabel.setText("No turns remain. The factory did not meet its quota.");
+        } else {
+            turnSummaryHeading.setText("TURN " + summary.getTurn() + " COMPLETE");
+            int turnsRemaining = summary.getTurnsRemaining();
+            turnsRemainingLabel.setText(turnsRemaining + (turnsRemaining == 1
+                    ? " turn remains to meet quota."
+                    : " turns remain to meet quota."));
+        }
+
+        double start = summary.getRoundProductionBeforeAward();
+        double end = summary.getRoundProductionAfterAward();
+        double quota = summary.getQuota();
+        animatedQuota = quota;
+        productionGainLabel.setText("+" + format(summary.getProductionAwarded()) + " production");
+        finalTotalLabel.setText("Final total: " + format(end) + " / " + format(quota));
+        animatedProduction.set(start);
+        animatedQuotaProgress.set(progressFor(start, quota));
+        updateAnimatedProduction();
+        updateAnimatedProgress();
+        productionGainLabel.setOpacity(0);
+        productionGainLabel.setScaleX(0.82);
+        productionGainLabel.setScaleY(0.82);
+
+        turnSummaryOverlay.setVisible(true);
+        turnSummaryOverlay.toFront();
+        setGameContentDisabled(true);
+
+        turnSummaryAnimation = new Timeline(
+                new KeyFrame(Duration.millis(850),
+                        new KeyValue(animatedProduction, end, Interpolator.EASE_OUT),
+                        new KeyValue(animatedQuotaProgress, progressFor(end, quota), Interpolator.EASE_OUT),
+                        new KeyValue(productionGainLabel.opacityProperty(), 1, Interpolator.EASE_OUT),
+                        new KeyValue(productionGainLabel.scaleXProperty(), 1, Interpolator.EASE_OUT),
+                        new KeyValue(productionGainLabel.scaleYProperty(), 1, Interpolator.EASE_OUT)));
+        turnSummaryAnimation.play();
+    }
+
+    /** @return whether the completed-turn interstitial is currently visible */
+    public boolean isTurnSummaryShowing() {
+        return turnSummaryOverlay.isVisible();
+    }
+
+    @Override
+    protected void layoutChildren() {
+        super.layoutChildren();
+        Insets insets = getInsets();
+        turnSummaryOverlay.resizeRelocate(
+                insets.getLeft(),
+                insets.getTop(),
+                Math.max(0, getWidth() - insets.getLeft() - insets.getRight()),
+                Math.max(0, getHeight() - insets.getTop() - insets.getBottom()));
+    }
+
     private void buildLayout() {
         Label title = new Label("GRIDLOCK");
         title.setStyle("-fx-text-fill: #f9fafb; -fx-font-size: 24px; -fx-font-weight: bold;");
@@ -134,6 +230,74 @@ public final class MainView extends BorderPane {
         VBox footer = new VBox(12, statusLabel, handView);
         footer.setPadding(new Insets(18, 0, 0, 0));
         setBottom(footer);
+    }
+
+    private void buildTurnSummaryOverlay() {
+        turnSummaryOverlay.setAlignment(Pos.CENTER);
+        turnSummaryOverlay.setPickOnBounds(true);
+        turnSummaryOverlay.setStyle("-fx-background-color: rgba(3, 7, 18, 0.88);");
+
+        VBox panel = new VBox(16);
+        panel.setAlignment(Pos.CENTER);
+        panel.setMaxWidth(420);
+        panel.setPadding(new Insets(30));
+        panel.setStyle("-fx-background-color: #1f2937; -fx-background-radius: 16;"
+                + " -fx-border-color: #6366f1; -fx-border-radius: 16;");
+
+        turnSummaryHeading.setStyle("-fx-text-fill: #a5b4fc; -fx-font-size: 24px; -fx-font-weight: bold;");
+        productionGainLabel.setStyle("-fx-text-fill: #86efac; -fx-font-size: 30px; -fx-font-weight: bold;");
+        productionTotalLabel.setStyle("-fx-text-fill: #f9fafb; -fx-font-size: 18px; -fx-font-weight: bold;");
+        finalTotalLabel.setStyle("-fx-text-fill: #cbd5e1; -fx-font-size: 14px;");
+        turnsRemainingLabel.setWrapText(true);
+        turnsRemainingLabel.setStyle("-fx-text-fill: #cbd5e1; -fx-font-size: 15px;");
+        quotaProgressBar.setMaxWidth(Double.MAX_VALUE);
+        quotaProgressBar.setPrefHeight(18);
+        continueAfterTurnButton.setStyle(
+                "-fx-background-color: #4f46e5; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10 24;");
+        continueAfterTurnButton.setOnAction(event -> dismissTurnSummary());
+
+        animatedProduction.addListener((observable, oldValue, newValue) -> updateAnimatedProduction());
+        animatedQuotaProgress.addListener((observable, oldValue, newValue) -> updateAnimatedProgress());
+        panel.getChildren().addAll(
+                turnSummaryHeading,
+                productionGainLabel,
+                productionTotalLabel,
+                quotaProgressBar,
+                finalTotalLabel,
+                turnsRemainingLabel,
+                continueAfterTurnButton);
+        turnSummaryOverlay.getChildren().add(panel);
+    }
+
+    private void dismissTurnSummary() {
+        if (turnSummaryAnimation != null) {
+            turnSummaryAnimation.stop();
+            turnSummaryAnimation = null;
+        }
+        turnSummaryOverlay.setVisible(false);
+        setGameContentDisabled(false);
+    }
+
+    private void setGameContentDisabled(boolean disabled) {
+        Node[] content = {getTop(), getCenter(), getRight(), getBottom()};
+        for (Node node : content) {
+            if (node != null) {
+                node.setDisable(disabled);
+            }
+        }
+    }
+
+    private void updateAnimatedProduction() {
+        productionTotalLabel.setText(
+                "Round total: " + format(animatedProduction.get()) + " / " + format(animatedQuota));
+    }
+
+    private void updateAnimatedProgress() {
+        quotaProgressBar.setProgress(animatedQuotaProgress.get());
+    }
+
+    private double progressFor(double production, double quota) {
+        return quota <= 0 ? 1 : Math.max(0, Math.min(1, production / quota));
     }
 
     private void refreshBoard(GameState state, UUID selectedCardId) {

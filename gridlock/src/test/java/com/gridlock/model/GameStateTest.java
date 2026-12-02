@@ -2,6 +2,8 @@ package com.gridlock.model;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
@@ -48,6 +50,79 @@ public class GameStateTest {
 
         assertEquals(GamePhase.GAME_OVER, state.getPhase());
         assertEquals(0, state.getRoundProduction(), 0.0001);
+        TurnSummary summary = state.consumeTurnSummary();
+        assertNotNull(summary);
+        assertEquals(3, summary.getTurn());
+        assertEquals(0, summary.getTurnsRemaining());
+        assertEquals(GamePhase.GAME_OVER, summary.getResultingPhase());
+        assertEquals(0, summary.getRoundProductionAfterAward(), 0.0001);
+        assertNull(state.consumeTurnSummary());
+    }
+
+    @Test
+    public void manualTurnEndCreatesAndConsumesASummaryOfTheProductionAward() {
+        GameState state = new GameState(new Random(5));
+        assertTrue(state.getBoard().placeCard(new Card(CardType.PRODUCTION), 0, 0));
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+
+        state.endTurn();
+
+        TurnSummary summary = state.consumeTurnSummary();
+        assertNotNull(summary);
+        assertEquals(1, summary.getTurn());
+        assertEquals(1.0, summary.getProductionAwarded(), 0.0001);
+        assertEquals(0.0, summary.getRoundProductionBeforeAward(), 0.0001);
+        assertEquals(1.0, summary.getRoundProductionAfterAward(), 0.0001);
+        assertEquals(GameState.INITIAL_QUOTA, summary.getQuota(), 0.0001);
+        assertEquals(2, summary.getTurnsRemaining());
+        assertEquals(GamePhase.PLAYING, summary.getResultingPhase());
+        assertNull(state.consumeTurnSummary());
+    }
+
+    @Test
+    public void exhaustingActionsCreatesASummaryForTheAutomaticallyCompletedTurn() {
+        GameState state = stateWithHand(CardType.PRODUCTION, CardType.ENHANCER);
+        Card production = cardInHand(state, CardType.PRODUCTION);
+        Card enhancer = cardInHand(state, CardType.ENHANCER);
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+
+        assertTrue(state.placeCard(production.getId(), 0, 0));
+        assertNull(state.consumeTurnSummary());
+        assertTrue(state.placeCard(enhancer.getId(), 2, 2));
+
+        double factoryProduction = state.getFactoryProduction();
+        TurnSummary summary = state.consumeTurnSummary();
+        assertNotNull(summary);
+        assertEquals(1, summary.getTurn());
+        assertEquals(factoryProduction, summary.getProductionAwarded(), 0.0001);
+        assertEquals(0.0, summary.getRoundProductionBeforeAward(), 0.0001);
+        assertEquals(factoryProduction, summary.getRoundProductionAfterAward(), 0.0001);
+        assertEquals(2, summary.getTurnsRemaining());
+        assertEquals(GamePhase.PLAYING, summary.getResultingPhase());
+    }
+
+    @Test
+    public void overclockProductionIsNotIncludedInTheTurnEndProductionAward() {
+        GameState state = stateWithHand(CardType.OVERCLOCK, CardType.PRODUCTION);
+        Card overclock = cardInHand(state, CardType.OVERCLOCK);
+        Card production = cardInHand(state, CardType.PRODUCTION);
+        assertTrue(state.getBoard().placeCard(new Card(CardType.PRODUCTION), 0, 0));
+        assertTrue(state.finishMulligan(new ArrayList<UUID>()));
+
+        assertTrue(state.playOverclock(overclock.getId()));
+        assertEquals(1.0, state.getRoundProduction(), 0.0001);
+        assertNull(state.consumeTurnSummary());
+
+        double productionBeforeAward = state.getRoundProduction();
+        assertTrue(state.placeCard(production.getId(), 0, 1));
+
+        double factoryProduction = state.getFactoryProduction();
+        TurnSummary summary = state.consumeTurnSummary();
+        assertNotNull(summary);
+        assertEquals(factoryProduction, summary.getProductionAwarded(), 0.0001);
+        assertEquals(productionBeforeAward, summary.getRoundProductionBeforeAward(), 0.0001);
+        assertEquals(productionBeforeAward + factoryProduction,
+                summary.getRoundProductionAfterAward(), 0.0001);
     }
 
     @Test
@@ -119,6 +194,12 @@ public class GameStateTest {
 
         assertEquals(GamePhase.SHOP, state.getPhase());
         assertEquals(10, state.getShopProduction(), 0.0001);
+        TurnSummary summary = state.consumeTurnSummary();
+        assertNotNull(summary);
+        assertEquals(GamePhase.SHOP, summary.getResultingPhase());
+        assertEquals(0, summary.getTurnsRemaining());
+        assertEquals(summary.getRoundProductionAfterAward(), summary.getRoundProductionBeforeAward()
+                + summary.getProductionAwarded(), 0.0001);
         assertTrue(state.finishShop());
         assertEquals(GamePhase.MULLIGAN, state.getPhase());
         assertEquals(2, state.getRound());

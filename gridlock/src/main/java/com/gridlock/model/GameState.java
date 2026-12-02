@@ -45,6 +45,7 @@ public final class GameState {
     private double quota = INITIAL_QUOTA;
     private double roundProduction;
     private double shopProduction;
+    private TurnSummary completedTurnSummary;
     private String status = "Choose any cards to mulligan, then start the round.";
 
     /** Creates a game with a non-deterministic random deck shuffle. */
@@ -82,6 +83,17 @@ public final class GameState {
     /** @return current turn number */
     public int getTurn() {
         return turn;
+    }
+
+    /**
+     * Returns and clears the summary for the most recently completed turn.
+     *
+     * @return the completed turn summary, or {@code null} if no turn has completed
+     */
+    public TurnSummary consumeTurnSummary() {
+        TurnSummary summary = completedTurnSummary;
+        completedTurnSummary = null;
+        return summary;
     }
 
     /** @return number of turns in the current round */
@@ -208,6 +220,7 @@ public final class GameState {
      * @return {@code true} when the card is placed
      */
     public boolean placeCard(UUID cardId, int row, int column) {
+        completedTurnSummary = null;
         if (!canPlayCard()) {
             return false;
         }
@@ -236,6 +249,7 @@ public final class GameState {
      * @return {@code true} when the building is upgraded
      */
     public boolean augmentCard(UUID cardId, int row, int column) {
+        completedTurnSummary = null;
         if (!canPlayCard()) {
             return false;
         }
@@ -265,6 +279,7 @@ public final class GameState {
      * @return {@code true} when the card is played
      */
     public boolean playOverclock(UUID cardId) {
+        completedTurnSummary = null;
         if (!canPlayCard()) {
             return false;
         }
@@ -285,6 +300,7 @@ public final class GameState {
 
     /** Ends the active turn, regardless of cards already played. */
     public void endTurn() {
+        completedTurnSummary = null;
         if (phase != GamePhase.PLAYING) {
             status = "There is no active turn to end.";
             return;
@@ -433,6 +449,7 @@ public final class GameState {
             return false;
         }
 
+        completedTurnSummary = null;
         drawPile.clear();
         discardPile.clear();
         hand.clear();
@@ -500,7 +517,10 @@ public final class GameState {
     }
 
     private void finishTurn() {
-        roundProduction += getFactoryProduction();
+        int completedTurn = turn;
+        double productionAwarded = getFactoryProduction();
+        double productionBeforeAward = roundProduction;
+        roundProduction += productionAwarded;
         turnsTaken++;
         cardsPlayedThisTurn = 0;
 
@@ -519,6 +539,15 @@ public final class GameState {
             status = "Turn " + turn + " of " + turnsThisRound + ". Play up to "
                     + actionsPerTurn + " cards.";
         }
+        int turnsRemaining = phase == GamePhase.PLAYING ? turnsThisRound - turnsTaken : 0;
+        completedTurnSummary = new TurnSummary(
+                completedTurn,
+                productionAwarded,
+                productionBeforeAward,
+                roundProduction,
+                quota,
+                turnsRemaining,
+                phase);
     }
 
     private void prepareShop() {
