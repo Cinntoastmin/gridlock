@@ -17,6 +17,15 @@ import org.junit.Test;
 
 public class GameStateTest {
     @Test
+    public void defaultConstructorCreatesACompleteStartingGame() {
+        GameState state = new GameState();
+
+        assertEquals(GamePhase.MULLIGAN, state.getPhase());
+        assertEquals(4, state.getHand().size());
+        assertEquals(10, state.getAllCards().size());
+    }
+
+    @Test
     public void startsWithTheSpecifiedDeckAndReplacesMulliganCardsBeforeReturningThem() {
         GameState state = new GameState(new Random(5));
         assertEquals(10, state.getAllCards().size());
@@ -337,6 +346,26 @@ public class GameStateTest {
         assertTrue(state.getStatus().contains("Not enough"));
         assertFalse(state.removeCard(UUID.randomUUID()));
         assertTrue(state.removeCard(state.getAllCards().get(0).getId()));
+    }
+
+    @Test
+    public void shopUpgradeRejectsOwnedNonBuildingCardsAndBoardCardsRemainOwned() {
+        GameState state = new GameState(new Random(37));
+        Card boardCard = new Card(CardType.PRODUCTION);
+        assertTrue(state.getBoard().placeCard(boardCard, 0, 0));
+        assertTrue(state.getAllCards().contains(boardCard));
+
+        state = shopReadyState(40);
+        Card nonBuilding = null;
+        for (Card card : state.getAllCards()) {
+            if (card.getType() == CardType.AUGMENT || card.getType() == CardType.OVERCLOCK) {
+                nonBuilding = card;
+                break;
+            }
+        }
+        assertNotNull(nonBuilding);
+        assertFalse(state.upgradeCard(nonBuilding.getId()));
+        assertTrue(state.getStatus().contains("building card"));
     }
 
     @Test
