@@ -2,11 +2,13 @@ package com.gridlock.model;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import org.junit.Test;
 
 public class CardTest {
@@ -46,6 +48,21 @@ public class CardTest {
         assertEquals(0.0, new Card(CardType.OVERCLOCK)
                 .productionPerSecond(new EffectContext(null, null, Collections.<BoardSlot>emptyList())),
                 0.0001);
+        assertEquals(0.0, production.getEnhancementBonus(), 0.0001);
+    }
+
+    @Test
+    public void effectContextExposesItsStateAndSlotAndProtectsItsNeighborList() {
+        GameState state = new GameState(new java.util.Random(19));
+        BoardGrid board = new BoardGrid(2, 2);
+        BoardSlot slot = board.getSlot(0, 0);
+        List<BoardSlot> neighbors = board.getAdjacentSlots(slot);
+        EffectContext context = new EffectContext(state, slot, neighbors);
+
+        assertEquals(state, context.getGameState());
+        assertEquals(slot, context.getSlot());
+        assertEquals(neighbors, context.getNeighbors());
+        assertThrows(UnsupportedOperationException.class, () -> context.getNeighbors().clear());
     }
 
     @Test
