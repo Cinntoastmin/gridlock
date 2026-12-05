@@ -44,6 +44,11 @@ public enum Difficulty {
     }
 
     @Override
+    /**    (non-Javadoc)
+     * overrides the default to string to return the displayName of the difficulty
+     * 
+     * @see java.lang.Enum.toString()
+     */
     public String toString() {
         return displayName;
     }

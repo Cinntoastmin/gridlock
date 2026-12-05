@@ -79,6 +79,11 @@ public final class Card {
         return type == CardType.ENHANCER ? 0.5 * level : 0;
     }
 
+    /**    (non-Javadoc)
+     * returns a string representation of the card object. overrides the natural toString method.
+     * 
+     * @see java.lang.Object#toString()
+     */
     @Override
     public String toString() {
         return getName() + " (Lv. " + level + ")";

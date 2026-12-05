@@ -1,5 +1,11 @@
 package com.gridlock;
 
+/**
+ * entry point for the application
+ * 
+ *
+ * Main
+ */
 public final class Main {
     private Main() {
     }
